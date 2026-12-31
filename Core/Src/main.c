@@ -21,6 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "buttons.h"
+#include "log.h"
 
 /* USER CODE END Includes */
 
@@ -31,7 +33,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define FW_VERSION "0.1.0"   /* see CHANGELOG.md */
+#define NO_COLOR  255
+#define IDLE_TIME_MS  30000   /* no press for this long: play the alert */
+#define ALERT_TONE    600     /* Hz */
+#define FW_VERSION "0.2.0"   /* see CHANGELOG.md */
 
 /* USER CODE END PD */
 
@@ -48,6 +53,8 @@ TIM_HandleTypeDef htim14;
 const uint16_t ledPins[4] = {LED1_Pin, LED2_Pin, LED3_Pin, LED4_Pin};
 const uint16_t tones[4]   = {1047, 1319, 1568, 2093};   /* Hz */
 
+uint8_t activeColor = NO_COLOR;   /* the color button being held right now */
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -57,7 +64,11 @@ static void MX_TIM14_Init(void);
 /* USER CODE BEGIN PFP */
 void playTone(uint16_t freq);
 void stopTone(void);
+void colorOn(uint8_t color);
+void colorOff(uint8_t color);
 void showColor(uint8_t color, uint32_t ms);
+void lightShow(void);
+void timeUpAlert(void);
 
 /* USER CODE END PFP */
 
@@ -80,14 +91,49 @@ void stopTone(void)
   HAL_TIM_PWM_Stop(&htim14, TIM_CHANNEL_1);
 }
 
-/* Light one color and play its tone for the given time */
-void showColor(uint8_t color, uint32_t ms)
+void colorOn(uint8_t color)
 {
   HAL_GPIO_WritePin(GPIOA, ledPins[color], GPIO_PIN_SET);
   playTone(tones[color]);
-  HAL_Delay(ms);
+}
+
+void colorOff(uint8_t color)
+{
   stopTone();
   HAL_GPIO_WritePin(GPIOA, ledPins[color], GPIO_PIN_RESET);
+}
+
+/* Light one color and play its tone for the given time */
+void showColor(uint8_t color, uint32_t ms)
+{
+  colorOn(color);
+  HAL_Delay(ms);
+  colorOff(color);
+}
+
+/* All four colors, one after the other: a quick test of the card */
+void lightShow(void)
+{
+  for (uint8_t i = 0; i < 4; i++)
+  {
+    showColor(i, 400);
+    HAL_Delay(100);
+  }
+}
+/* All LEDs blink twice with a low tone: the time is up */
+void timeUpAlert(void)
+{
+  const uint16_t allLeds = LED1_Pin | LED2_Pin | LED3_Pin | LED4_Pin;
+
+  for (uint8_t i = 0; i < 2; i++)
+  {
+    HAL_GPIO_WritePin(GPIOA, allLeds, GPIO_PIN_SET);
+    playTone(ALERT_TONE);
+    HAL_Delay(250);
+    stopTone();
+    HAL_GPIO_WritePin(GPIOA, allLeds, GPIO_PIN_RESET);
+    HAL_Delay(150);
+  }
 }
 
 /* USER CODE END 0 */
@@ -123,6 +169,10 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM14_Init();
   /* USER CODE BEGIN 2 */
+  bool alertNeeded = false;   /* alert once after activity, not every 30 seconds */
+
+  logMessage("Simon card v%s\n", FW_VERSION);
+  lightShow();
 
   /* USER CODE END 2 */
 
@@ -133,13 +183,46 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Step 1: all four colors, one after the other */
-    for (uint8_t i = 0; i < 4; i++)
+    ButtonEvent event;
+
+    uint32_t waitTime = WAIT_FOREVER;
+
+    if (alertNeeded && activeColor == NO_COLOR)
     {
-      showColor(i, 400);
-      HAL_Delay(100);
+      waitTime = IDLE_TIME_MS;
     }
-    HAL_Delay(1000);
+
+    /* Sleeps until a press, a release, or the end of the time */
+    if (!buttonsWaitEvent(&event, waitTime))
+    {
+      logMessage("Time is up\n");
+      timeUpAlert();
+      alertNeeded = false;
+      continue;
+    }
+    alertNeeded = true;
+
+    if (event.button == BUTTON_START)
+    {
+      if (event.pressed && activeColor == NO_COLOR)
+      {
+        logMessage("START pressed\n");
+        lightShow();
+      }
+    }
+    /* One color at a time: ignore other buttons while one is held */
+    else if (event.pressed && activeColor == NO_COLOR)
+    {
+      activeColor = event.button;
+      colorOn(event.button);
+      logMessage("Button %d pressed\n", event.button + 1);
+    }
+    else if (!event.pressed && activeColor == event.button)
+    {
+      colorOff(event.button);
+      activeColor = NO_COLOR;
+      logMessage("Button %d released\n", event.button + 1);
+    }
   }
   /* USER CODE END 3 */
 }
