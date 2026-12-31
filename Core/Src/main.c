@@ -37,8 +37,10 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define IDLE_TIME_MS  30000   /* no press for this long: play the alert */
+#define QUIET_TIME_MS 30000   /* and after this much more: deep sleep */
+#define WAKE_TIME_MS  1000    /* woke up but no real press: sleep again */
 #define RESET_HOLD_MS 10000   /* hold START this long to erase the record */
-#define FW_VERSION    "0.5.0"   /* see CHANGELOG.md */
+#define FW_VERSION    "0.6.0"   /* see CHANGELOG.md */
 
 /* USER CODE END PD */
 
@@ -125,6 +127,7 @@ int main(void)
   MX_TIM14_Init();
   /* USER CODE BEGIN 2 */
   bool alertNeeded = false;   /* alert once after activity, not every 30 seconds */
+  uint32_t waitTime = QUIET_TIME_MS;
 
   logMessage("Simon card v%s, record %d\n", FW_VERSION, recordGet());
   lightShow();
@@ -140,21 +143,32 @@ int main(void)
     /* USER CODE BEGIN 3 */
     ButtonEvent event;
 
-    uint32_t waitTime = WAIT_FOREVER;
-
-    if (alertNeeded && activeColor == NO_COLOR)
-    {
-      waitTime = IDLE_TIME_MS;
-    }
-
-    /* Sleeps until a press, a release, or the end of the time */
+    /* Sleeps lightly until a press, a release, or the end of the time */
     if (!buttonsWaitEvent(&event, waitTime))
     {
-      logMessage("Time is up\n");
-      timeUpAlert();
-      alertNeeded = false;
+      if (activeColor != NO_COLOR)
+      {
+        colorOff(activeColor);      /* a button is stuck or forgotten: save power */
+        activeColor = NO_COLOR;
+      }
+
+      if (alertNeeded)
+      {
+        logMessage("Time is up\n");
+        timeUpAlert();
+        alertNeeded = false;
+        waitTime = QUIET_TIME_MS;
+      }
+      else
+      {
+        logMessage("Deep sleep\n");
+        buttonsDeepSleep();
+        logMessage("Awake\n");
+        waitTime = WAKE_TIME_MS;
+      }
       continue;
     }
+    waitTime = IDLE_TIME_MS;
     alertNeeded = true;
 
     if (event.button == BUTTON_START)

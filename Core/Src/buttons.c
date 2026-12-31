@@ -141,6 +141,61 @@ bool buttonsHeldFor(uint8_t button, uint32_t ms)
   return true;
 }
 
+/* ---- Deep sleep ---- */
+
+/* Buttons that are down now but were not down in the last check */
+static bool newPressWaiting(void)
+{
+  for (uint8_t i = 0; i < BUTTON_COUNT; i++)
+  {
+    if (!isDown[i] && HAL_GPIO_ReadPin(buttonPins[i].port, buttonPins[i].pin) == GPIO_PIN_RESET)
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The clock is stopped here, so nobody checks the buttons. Instead, each button
+ * gets its own interrupt line (EXTI): when the pin falls to 0 it wakes the chip. */
+void buttonsDeepSleep(void)
+{
+  GPIO_InitTypeDef wakePin = {0};
+  uint32_t lines = 0;                        /* the EXTI line is the pin number */
+
+  wakePin.Mode = GPIO_MODE_IT_FALLING;
+  wakePin.Pull = GPIO_PULLUP;
+
+  for (uint8_t i = 0; i < BUTTON_COUNT; i++)
+  {
+    wakePin.Pin = buttonPins[i].pin;
+    HAL_GPIO_Init(buttonPins[i].port, &wakePin);
+    lines |= buttonPins[i].pin;
+  }
+
+  /* With interrupts blocked, a button interrupt still wakes the chip, but no
+   * interrupt function runs. So nothing can slip in between check and sleep. */
+  __disable_irq();
+  HAL_SuspendTick();
+  EXTI->FPR1 = lines;                        /* forget old presses */
+  HAL_NVIC_ClearPendingIRQ(EXTI4_15_IRQn);
+  HAL_NVIC_EnableIRQ(EXTI4_15_IRQn);
+
+  while ((EXTI->FPR1 & lines) == 0 && !newPressWaiting())
+  {
+    SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk;      /* an old clock tick must not wake us */
+    HAL_PWR_EnterSTOPMode(PWR_LOWPOWERREGULATOR_ON, PWR_STOPENTRY_WFI);
+  }
+
+  /* Awake: back to checking the buttons with the clock */
+  HAL_NVIC_DisableIRQ(EXTI4_15_IRQn);
+  EXTI->IMR1 &= ~lines;
+  EXTI->FPR1 = lines;
+  HAL_NVIC_ClearPendingIRQ(EXTI4_15_IRQn);
+  HAL_ResumeTick();
+  __enable_irq();
+}
+
 void buttonsClear(void)
 {
   tail = head;

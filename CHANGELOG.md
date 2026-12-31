@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-31
+- Deep sleep: 30 seconds after the alert (or after a game, or after power-up with
+  no press) the whole chip stops, and any button wakes it with an interrupt
+- The press that wakes the card also counts: START begins a game right away
+- Games after a deep sleep stay random although the clock was stopped
+- A color button held for 30 seconds is turned off, so it cannot drain the battery
+- Not tested on hardware yet
+
 ## 0.5.0 - 2026-12-31
 - After losing, the correct sequence is shown once more, in about 3 seconds
 - Not tested on hardware yet
@@ -37,5 +45,4 @@
 - Not tested on hardware yet
 
 ## Planned
-- 0.6.0 - Sleep mode to save the battery
 - 1.0.0 - Full game working on the real card

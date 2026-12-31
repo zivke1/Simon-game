@@ -13,10 +13,11 @@ static uint8_t sequence[MAX_ROUNDS];
 
 static uint32_t randomState;
 
-/* The moment the player pressed START is different every time */
+/* The moment the player released START is different every time. The clock stops
+ * in deep sleep, so the state of the last game is mixed in as well */
 static void randomStart(void)
 {
-  randomState = HAL_GetTick() * 2654435761u;
+  randomState = (randomState + HAL_GetTick()) * 2654435761u;
 
   if (randomState == 0)
   {
