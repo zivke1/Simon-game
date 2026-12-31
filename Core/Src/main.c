@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "buttons.h"
+#include "game.h"
+#include "lights.h"
 #include "log.h"
 
 /* USER CODE END Includes */
@@ -33,10 +35,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define NO_COLOR  255
 #define IDLE_TIME_MS  30000   /* no press for this long: play the alert */
-#define ALERT_TONE    600     /* Hz */
-#define FW_VERSION "0.2.0"   /* see CHANGELOG.md */
+#define FW_VERSION    "0.3.0"   /* see CHANGELOG.md */
 
 /* USER CODE END PD */
 
@@ -49,10 +49,6 @@
 TIM_HandleTypeDef htim14;
 
 /* USER CODE BEGIN PV */
-/* One entry per color: index 0 = LED1 ... index 3 = LED4 */
-const uint16_t ledPins[4] = {LED1_Pin, LED2_Pin, LED3_Pin, LED4_Pin};
-const uint16_t tones[4]   = {1047, 1319, 1568, 2093};   /* Hz */
-
 uint8_t activeColor = NO_COLOR;   /* the color button being held right now */
 
 /* USER CODE END PV */
@@ -62,79 +58,11 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM14_Init(void);
 /* USER CODE BEGIN PFP */
-void playTone(uint16_t freq);
-void stopTone(void);
-void colorOn(uint8_t color);
-void colorOff(uint8_t color);
-void showColor(uint8_t color, uint32_t ms);
-void lightShow(void);
-void timeUpAlert(void);
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-/* Start a tone. TIM14 counts 1,000,000 ticks per second,
-   so one sound cycle lasts 1,000,000 / freq ticks. */
-void playTone(uint16_t freq)
-{
-  uint32_t period = 1000000 / freq;
-
-  __HAL_TIM_SET_AUTORELOAD(&htim14, period - 1);
-  __HAL_TIM_SET_COMPARE(&htim14, TIM_CHANNEL_1, period / 2);
-  __HAL_TIM_SET_COUNTER(&htim14, 0);
-  HAL_TIM_PWM_Start(&htim14, TIM_CHANNEL_1);
-}
-
-void stopTone(void)
-{
-  HAL_TIM_PWM_Stop(&htim14, TIM_CHANNEL_1);
-}
-
-void colorOn(uint8_t color)
-{
-  HAL_GPIO_WritePin(GPIOA, ledPins[color], GPIO_PIN_SET);
-  playTone(tones[color]);
-}
-
-void colorOff(uint8_t color)
-{
-  stopTone();
-  HAL_GPIO_WritePin(GPIOA, ledPins[color], GPIO_PIN_RESET);
-}
-
-/* Light one color and play its tone for the given time */
-void showColor(uint8_t color, uint32_t ms)
-{
-  colorOn(color);
-  HAL_Delay(ms);
-  colorOff(color);
-}
-
-/* All four colors, one after the other: a quick test of the card */
-void lightShow(void)
-{
-  for (uint8_t i = 0; i < 4; i++)
-  {
-    showColor(i, 400);
-    HAL_Delay(100);
-  }
-}
-/* All LEDs blink twice with a low tone: the time is up */
-void timeUpAlert(void)
-{
-  const uint16_t allLeds = LED1_Pin | LED2_Pin | LED3_Pin | LED4_Pin;
-
-  for (uint8_t i = 0; i < 2; i++)
-  {
-    HAL_GPIO_WritePin(GPIOA, allLeds, GPIO_PIN_SET);
-    playTone(ALERT_TONE);
-    HAL_Delay(250);
-    stopTone();
-    HAL_GPIO_WritePin(GPIOA, allLeds, GPIO_PIN_RESET);
-    HAL_Delay(150);
-  }
-}
 
 /* USER CODE END 0 */
 
@@ -206,8 +134,9 @@ int main(void)
     {
       if (event.pressed && activeColor == NO_COLOR)
       {
-        logMessage("START pressed\n");
-        lightShow();
+        gamePlay();
+        buttonsClear();
+        alertNeeded = false;
       }
     }
     /* One color at a time: ignore other buttons while one is held */

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 - 2026-12-31
+- The game: START begins, a new random color is added every round
+- The sequence is shown faster from round 6 and again from round 14
+- A mistake or 30 seconds without a press ends the game
+- Presses made while the sequence is shown do not count
+- Between games the color buttons still play freely
+- Lights and sound moved from main.c to lights.c, the game is in game.c
+- Not tested on hardware yet
+
 ## 0.2.0 - 2026-12-31
 - Buttons with a 30 ms debounce: hold a color to light it and hear its tone
 - Buttons are checked every 5 ms from the clock interrupt and sent to the main loop
@@ -17,7 +26,6 @@
 - Not tested on hardware yet
 
 ## Planned
-- 0.3.0 - Random sequence and the game itself
-- 0.4.0 - Score and game-over sound
+- 0.4.0 - Show the score and the correct color after a mistake
 - 0.5.0 - Sleep mode to save the battery
 - 1.0.0 - Full game working on the real card
