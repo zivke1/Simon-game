@@ -50,13 +50,30 @@ static uint32_t colorTime(uint8_t length)
   return 220;
 }
 
-static void showSequence(uint8_t length)
+static void showSequence(uint8_t length, uint32_t onMs, uint32_t offMs)
 {
   for (uint8_t i = 0; i < length; i++)
   {
-    showColor(sequence[i], colorTime(length));
-    HAL_Delay(100);
+    showColor(sequence[i], onMs);
+    HAL_Delay(offMs);
   }
+}
+
+/* After losing: the correct order, quickly. The whole show takes about
+ * 3 seconds, but a color never gets less than 130 ms or more than 400 ms */
+static void showCorrectOrder(uint8_t length)
+{
+  uint32_t stepMs = 3000 / length;
+
+  if (stepMs > 400)
+  {
+    stepMs = 400;
+  }
+  if (stepMs < 130)
+  {
+    stepMs = 130;
+  }
+  showSequence(length, stepMs * 3 / 4, stepMs / 4);
 }
 
 /* The player repeats the sequence. Returns false on a mistake or no answer */
@@ -140,12 +157,14 @@ uint8_t gamePlay(void)
     logMessage("Round %d, new color %d\n", length, sequence[score] + 1);
 
     HAL_Delay(700);
-    showSequence(length);
+    showSequence(length, colorTime(length), 100);
 
     buttonsClear();             /* presses made during the show do not count */
 
     if (!playerTurn(length))
     {
+      HAL_Delay(700);
+      showCorrectOrder(length);
       break;
     }
     score = length;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 - 2026-12-31
+- After losing, the correct sequence is shown once more, in about 3 seconds
+- Not tested on hardware yet
+
 ## 0.4.0 - 2026-12-31
 - The best score is kept in Flash and survives without a battery
 - A new record plays a happy melody after the losing tone
@@ -33,6 +37,5 @@
 - Not tested on hardware yet
 
 ## Planned
-- 0.5.0 - Show the score and the correct color after a mistake
 - 0.6.0 - Sleep mode to save the battery
 - 1.0.0 - Full game working on the real card

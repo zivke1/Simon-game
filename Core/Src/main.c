@@ -38,7 +38,7 @@
 /* USER CODE BEGIN PD */
 #define IDLE_TIME_MS  30000   /* no press for this long: play the alert */
 #define RESET_HOLD_MS 10000   /* hold START this long to erase the record */
-#define FW_VERSION    "0.4.0"   /* see CHANGELOG.md */
+#define FW_VERSION    "0.5.0"   /* see CHANGELOG.md */
 
 /* USER CODE END PD */
 
