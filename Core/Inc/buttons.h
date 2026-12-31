@@ -23,6 +23,10 @@ void buttonsTick(void);
  * Returns false if the time is up. */
 bool buttonsWaitEvent(ButtonEvent *event, uint32_t timeoutMs);
 
+/* Main loop: call this right after a press. Sleeps until the button is released
+ * (returns false) or until it was held for the given time (returns true) */
+bool buttonsHeldFor(uint8_t button, uint32_t ms);
+
 /* Main loop: take the oldest event. Returns false if the queue is empty */
 bool buttonsGetEvent(ButtonEvent *event);
 

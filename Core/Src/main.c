@@ -25,6 +25,7 @@
 #include "game.h"
 #include "lights.h"
 #include "log.h"
+#include "record.h"
 
 /* USER CODE END Includes */
 
@@ -36,7 +37,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define IDLE_TIME_MS  30000   /* no press for this long: play the alert */
-#define FW_VERSION    "0.3.0"   /* see CHANGELOG.md */
+#define RESET_HOLD_MS 10000   /* hold START this long to erase the record */
+#define FW_VERSION    "0.4.0"   /* see CHANGELOG.md */
 
 /* USER CODE END PD */
 
@@ -58,11 +60,36 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM14_Init(void);
 /* USER CODE BEGIN PFP */
+void playAndCheckRecord(void);
+void resetRecord(void);
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void playAndCheckRecord(void)
+{
+  uint8_t score = gamePlay();
+
+  if (score > recordGet())
+  {
+    bool saved = recordSave(score);
+
+    logMessage("New record: %d%s\n", score, saved ? "" : " (not saved!)");
+    HAL_Delay(400);
+    recordSignal();
+  }
+}
+
+void resetRecord(void)
+{
+  if (recordGet() > 0)
+  {
+    recordSave(0);
+  }
+  logMessage("Record erased\n");
+  resetSignal();
+}
 
 /* USER CODE END 0 */
 
@@ -99,7 +126,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   bool alertNeeded = false;   /* alert once after activity, not every 30 seconds */
 
-  logMessage("Simon card v%s\n", FW_VERSION);
+  logMessage("Simon card v%s, record %d\n", FW_VERSION, recordGet());
   lightShow();
 
   /* USER CODE END 2 */
@@ -134,7 +161,15 @@ int main(void)
     {
       if (event.pressed && activeColor == NO_COLOR)
       {
-        gamePlay();
+        /* A short press plays when the button is released */
+        if (buttonsHeldFor(BUTTON_START, RESET_HOLD_MS))
+        {
+          resetRecord();
+        }
+        else
+        {
+          playAndCheckRecord();
+        }
         buttonsClear();
         alertNeeded = false;
       }

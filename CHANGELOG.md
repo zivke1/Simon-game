@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-12-31
+- The best score is kept in Flash and survives without a battery
+- A new record plays a happy melody after the losing tone
+- Holding START for 10 seconds erases the record
+- The game now starts when START is released, not when it is pressed
+- Not tested on hardware yet
+
 ## 0.3.0 - 2026-12-31
 - The game: START begins, a new random color is added every round
 - The sequence is shown faster from round 6 and again from round 14
@@ -26,6 +33,6 @@
 - Not tested on hardware yet
 
 ## Planned
-- 0.4.0 - Show the score and the correct color after a mistake
-- 0.5.0 - Sleep mode to save the battery
+- 0.5.0 - Show the score and the correct color after a mistake
+- 0.6.0 - Sleep mode to save the battery
 - 1.0.0 - Full game working on the real card

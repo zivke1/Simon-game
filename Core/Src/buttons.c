@@ -120,6 +120,27 @@ bool buttonsWaitEvent(ButtonEvent *event, uint32_t timeoutMs)
   return true;
 }
 
+bool buttonsHeldFor(uint8_t button, uint32_t ms)
+{
+  uint32_t start = HAL_GetTick();
+  uint32_t passed = 0;
+  ButtonEvent event;
+
+  while (passed < ms)
+  {
+    if (!buttonsWaitEvent(&event, ms - passed))
+    {
+      return true;
+    }
+    if (event.button == button && !event.pressed)
+    {
+      return false;
+    }
+    passed = HAL_GetTick() - start;          /* another button: keep waiting */
+  }
+  return true;
+}
+
 void buttonsClear(void)
 {
   tail = head;

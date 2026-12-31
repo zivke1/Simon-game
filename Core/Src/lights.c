@@ -3,6 +3,7 @@
 
 #define ALERT_TONE  600   /* Hz */
 #define ERROR_TONE  400
+#define FINAL_TONE  2637
 #define ALL_LEDS    (LED1_Pin | LED2_Pin | LED3_Pin | LED4_Pin)
 
 extern TIM_HandleTypeDef htim14;   /* the buzzer timer, set up in main.c */
@@ -80,4 +81,29 @@ void errorSignal(void)
   HAL_Delay(900);
   stopTone();
   HAL_GPIO_WritePin(GPIOA, ALL_LEDS, GPIO_PIN_RESET);
+}
+
+/* A happy melody: the colors run up twice and end together on a high tone */
+void recordSignal(void)
+{
+  for (uint8_t i = 0; i < 2 * COLOR_COUNT; i++)
+  {
+    showColor(i % COLOR_COUNT, 110);
+    HAL_Delay(20);
+  }
+
+  HAL_GPIO_WritePin(GPIOA, ALL_LEDS, GPIO_PIN_SET);
+  playTone(FINAL_TONE);
+  HAL_Delay(700);
+  stopTone();
+  HAL_GPIO_WritePin(GPIOA, ALL_LEDS, GPIO_PIN_RESET);
+}
+
+/* The tones go down from the last color to the first */
+void resetSignal(void)
+{
+  for (uint8_t i = COLOR_COUNT; i > 0; i--)
+  {
+    showColor(i - 1, 250);
+  }
 }

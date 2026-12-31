@@ -14,5 +14,7 @@ void showColor(uint8_t color, uint32_t ms);   /* on, wait, off */
 void lightShow(void);     /* all colors in order, a test of the card */
 void timeUpAlert(void);   /* two short blinks */
 void errorSignal(void);   /* one long low tone */
+void recordSignal(void);  /* a happy melody: new record */
+void resetSignal(void);   /* tones going down: the record was erased */
 
 #endif /* LIGHTS_H */
